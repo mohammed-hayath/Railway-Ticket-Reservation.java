@@ -1,243 +1,142 @@
 import java.util.Scanner;
 
-// Railway Ticket Reservation Mini Project
-// Concepts used: classes, objects, constructors, methods, arrays, inheritance,
-// abstract classes, interfaces, method overriding, packages/imports, exceptions,
-// threads, synchronization, enumerations and autoboxing.
-
 abstract class Person {
     String name;
     int age;
-
-    Person(String name, int age) {
-        this.name = name;
-        this.age = age;
-    }
-
+    Person(String name, int age) { this.name = name; this.age = age; }
     abstract void displayDetails();
 }
 
 class Passenger extends Person {
     String phone;
-
     Passenger(String name, int age, String phone) {
-        super(name, age);
-        this.phone = phone;
+        super(name, age); this.phone = phone;
     }
-
     void displayDetails() {
-        System.out.println("Passenger: " + name);
-        System.out.println("Age: " + age);
-        System.out.println("Phone: " + phone);
+        System.out.println("Passenger: " + name + "\nAge: " + age + "\nPhone: " + phone);
     }
 }
 
-enum SeatType {
-    GENERAL, SLEEPER, AC
-}
+enum SeatType { GENERAL, SLEEPER, AC }
 
 interface Reservable {
-    void bookTicket(Passenger passenger, Train train, SeatType type)
-            throws ReservationException;
-    void cancelTicket(int ticketId) throws ReservationException;
+    void bookTicket(Passenger p, Train t, SeatType type) throws ReservationException;
+    void cancelTicket(int id) throws ReservationException;
 }
 
 class ReservationException extends Exception {
-    ReservationException(String message) {
-        super(message);
-    }
+    ReservationException(String message) { super(message); }
 }
 
 class Train {
-    int trainNumber;
-    String trainName;
-    String source;
-    String destination;
+    int number;
+    String name, source, destination;
     boolean[] seats;
     double fare;
 
-    Train(int trainNumber, String trainName, String source,
-          String destination, int totalSeats, double fare) {
-        this.trainNumber = trainNumber;
-        this.trainName = trainName;
-        this.source = source;
-        this.destination = destination;
-        this.seats = new boolean[totalSeats];
-        this.fare = fare;
+    Train(int number, String name, String source, String destination, int count, double fare) {
+        this.number = number; this.name = name; this.source = source;
+        this.destination = destination; this.seats = new boolean[count]; this.fare = fare;
     }
-
     synchronized int allocateSeat() {
-        for (int i = 0; i < seats.length; i++) {
-            if (!seats[i]) {
-                seats[i] = true;
-                return i + 1;
-            }
-        }
+        for (int i = 0; i < seats.length; i++)
+            if (!seats[i]) { seats[i] = true; return i + 1; }
         return -1;
     }
-
-    synchronized void releaseSeat(int seatNumber) {
-        if (seatNumber >= 1 && seatNumber <= seats.length) {
-            seats[seatNumber - 1] = false;
-        }
+    synchronized void releaseSeat(int seat) {
+        if (seat > 0 && seat <= seats.length) seats[seat - 1] = false;
     }
-
     int availableSeats() {
         int count = 0;
-        for (int i = 0; i < seats.length; i++) {
-            if (!seats[i]) {
-                count++;
-            }
-        }
+        for (boolean seat : seats) if (!seat) count++;
         return count;
     }
-
     void displayTrain() {
-        System.out.println(trainNumber + "  " + trainName + "  "
-                + source + " to " + destination + "  Fare: Rs." + fare
-                + "  Available seats: " + availableSeats());
+        System.out.println(number + " " + name + " " + source + " to " + destination
+                + " Fare: Rs." + fare + " Available: " + availableSeats());
     }
 }
 
 class Ticket {
-    Integer ticketId; // Integer demonstrates wrapper class and autoboxing
+    Integer id;
     Passenger passenger;
     Train train;
-    SeatType seatType;
-    int seatNumber;
+    SeatType type;
+    int seat;
     double amount;
-    boolean active;
+    boolean active = true;
 
-    Ticket(Integer ticketId, Passenger passenger, Train train,
-           SeatType seatType, int seatNumber, double amount) {
-        this.ticketId = ticketId;
-        this.passenger = passenger;
-        this.train = train;
-        this.seatType = seatType;
-        this.seatNumber = seatNumber;
-        this.amount = amount;
-        this.active = true;
+    Ticket(Integer id, Passenger p, Train t, SeatType type, int seat, double amount) {
+        this.id = id; this.passenger = p; this.train = t;
+        this.type = type; this.seat = seat; this.amount = amount;
     }
-
     void displayTicket() {
-        System.out.println("\n----- TICKET DETAILS -----");
-        System.out.println("Ticket ID: " + ticketId);
+        System.out.println("\n--- TICKET DETAILS ---");
+        System.out.println("Ticket ID: " + id);
         passenger.displayDetails();
-        System.out.println("Train: " + train.trainName + " (" + train.trainNumber + ")");
+        System.out.println("Train: " + train.name + " (" + train.number + ")");
         System.out.println("Route: " + train.source + " to " + train.destination);
-        System.out.println("Seat Type: " + seatType);
-        System.out.println("Seat Number: " + seatNumber);
+        System.out.println("Seat Type: " + type + "\nSeat Number: " + seat);
         System.out.println("Fare: Rs." + amount);
         System.out.println("Status: " + (active ? "CONFIRMED" : "CANCELLED"));
-        System.out.println("--------------------------");
     }
 }
 
 class RailwayReservation implements Reservable {
-    Train[] trains;
-    Ticket[] tickets;
-    int ticketCount;
-    int nextTicketId;
-
-    RailwayReservation() {
-        trains = new Train[3];
-        trains[0] = new Train(12627, "Karnataka Express", "Bengaluru",
-                "New Delhi", 5, 850.0);
-        trains[1] = new Train(16515, "Karwar Express", "Bengaluru",
-                "Karwar", 5, 600.0);
-        trains[2] = new Train(16227, "Mysuru Express", "Mysuru",
-                "Bengaluru", 5, 250.0);
-
-        tickets = new Ticket[100];
-        ticketCount = 0;
-        nextTicketId = 1001;
-    }
+    Train[] trains = {
+        new Train(12627, "Karnataka Express", "Bengaluru", "New Delhi", 5, 850),
+        new Train(16515, "Karwar Express", "Bengaluru", "Karwar", 5, 600),
+        new Train(16227, "Mysuru Express", "Mysuru", "Bengaluru", 5, 250)
+    };
+    Ticket[] tickets = new Ticket[100];
+    int ticketCount = 0, nextTicketId = 1001;
 
     void displayTrains() {
         System.out.println("\nTRAIN DETAILS");
-        for (int i = 0; i < trains.length; i++) {
-            trains[i].displayTrain();
-        }
+        for (Train t : trains) t.displayTrain();
     }
-
-    Train findTrain(int trainNumber) {
-        for (int i = 0; i < trains.length; i++) {
-            if (trains[i].trainNumber == trainNumber) {
-                return trains[i];
-            }
-        }
+    Train findTrain(int number) {
+        for (Train t : trains) if (t.number == number) return t;
         return null;
     }
-
-    public synchronized void bookTicket(Passenger passenger, Train train,
-                                        SeatType type)
+    public synchronized void bookTicket(Passenger p, Train t, SeatType type)
             throws ReservationException {
-        if (ticketCount >= tickets.length) {
-            throw new ReservationException("Reservation limit reached.");
-        }
-
-        int seat = train.allocateSeat();
-        if (seat == -1) {
-            throw new ReservationException("No seats available on this train.");
-        }
-
-        double amount = train.fare;
-        if (type == SeatType.SLEEPER) {
-            amount = amount + 150;
-        } else if (type == SeatType.AC) {
-            amount = amount + 400;
-        }
-
-        Integer id = nextTicketId++; // primitive int is autoboxed to Integer
-        Ticket ticket = new Ticket(id, passenger, train, type, seat, amount);
-        tickets[ticketCount] = ticket;
-        ticketCount++;
-
+        if (ticketCount == tickets.length) throw new ReservationException("Reservation limit reached.");
+        int seat = t.allocateSeat();
+        if (seat == -1) throw new ReservationException("No seats available on this train.");
+        double amount = t.fare + (type == SeatType.SLEEPER ? 150 : type == SeatType.AC ? 400 : 0);
+        Integer id = nextTicketId++; // Autoboxing
+        Ticket ticket = new Ticket(id, p, t, type, seat, amount);
+        tickets[ticketCount++] = ticket;
         System.out.println("\nTicket booked successfully!");
         ticket.displayTicket();
     }
-
-    public synchronized void cancelTicket(int ticketId)
-            throws ReservationException {
-        for (int i = 0; i < ticketCount; i++) {
-            if (tickets[i].ticketId.intValue() == ticketId && tickets[i].active) {
+    public synchronized void cancelTicket(int id) throws ReservationException {
+        for (int i = 0; i < ticketCount; i++)
+            if (tickets[i].id == id && tickets[i].active) {
                 tickets[i].active = false;
-                tickets[i].train.releaseSeat(tickets[i].seatNumber);
-                System.out.println("Ticket " + ticketId + " cancelled successfully.");
+                tickets[i].train.releaseSeat(tickets[i].seat);
+                System.out.println("Ticket " + id + " cancelled successfully.");
                 return;
             }
-        }
         throw new ReservationException("Active ticket ID not found.");
     }
-
-    void searchTicket(int ticketId) {
-        for (int i = 0; i < ticketCount; i++) {
-            if (tickets[i].ticketId.intValue() == ticketId) {
-                tickets[i].displayTicket();
-                return;
-            }
-        }
+    void searchTicket(int id) {
+        for (int i = 0; i < ticketCount; i++)
+            if (tickets[i].id == id) { tickets[i].displayTicket(); return; }
         System.out.println("Ticket not found.");
     }
-
     void displayAllTickets() {
         boolean found = false;
-        for (int i = 0; i < ticketCount; i++) {
-            if (tickets[i].active) {
-                tickets[i].displayTicket();
-                found = true;
-            }
-        }
-        if (!found) {
-            System.out.println("No active reservations.");
-        }
+        for (int i = 0; i < ticketCount; i++)
+            if (tickets[i].active) { tickets[i].displayTicket(); found = true; }
+        if (!found) System.out.println("No active reservations.");
     }
 }
 
-// A separate thread displays a short railway system notice.
 class RailwayNotice extends Thread {
     public void run() {
-        System.out.println("\n[Railway Notice] Please carry a valid photo ID during travel.");
+        System.out.println("\n[Railway Notice] Carry a valid photo ID during travel.");
     }
 }
 
@@ -245,102 +144,53 @@ public class RailwayTicketReservation {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         RailwayReservation system = new RailwayReservation();
+        new RailwayNotice().start();
+        int choice = -1;
 
-        RailwayNotice notice = new RailwayNotice();
-        notice.start();
-
-        int choice;
         do {
             System.out.println("\n===== RAILWAY TICKET RESERVATION =====");
-            System.out.println("1. View Trains");
-            System.out.println("2. Book Ticket");
-            System.out.println("3. Cancel Ticket");
-            System.out.println("4. Search Ticket");
-            System.out.println("5. View All Active Tickets");
-            System.out.println("0. Exit");
+            System.out.println("1. View Trains\n2. Book Ticket\n3. Cancel Ticket");
+            System.out.println("4. Search Ticket\n5. View All Active Tickets\n0. Exit");
             System.out.print("Enter your choice: ");
-
             try {
                 choice = sc.nextInt();
-
                 switch (choice) {
-                    case 1:
-                        system.displayTrains();
-                        break;
-
+                    case 1: system.displayTrains(); break;
                     case 2:
-                        sc.nextLine(); // consume newline
+                        sc.nextLine();
                         System.out.print("Enter passenger name: ");
                         String name = sc.nextLine();
                         System.out.print("Enter age: ");
-                        int age = sc.nextInt();
-                        sc.nextLine();
+                        int age = sc.nextInt(); sc.nextLine();
                         System.out.print("Enter phone number: ");
                         String phone = sc.nextLine();
-
                         system.displayTrains();
                         System.out.print("Enter train number: ");
-                        int trainNumber = sc.nextInt();
-                        Train train = system.findTrain(trainNumber);
-
-                        if (train == null) {
-                            System.out.println("Invalid train number.");
-                            break;
-                        }
-
+                        Train train = system.findTrain(sc.nextInt());
+                        if (train == null) { System.out.println("Invalid train number."); break; }
                         System.out.println("Seat Type: 1.GENERAL  2.SLEEPER  3.AC");
                         System.out.print("Choose seat type: ");
-                        int seatChoice = sc.nextInt();
-                        SeatType type;
-
-                        if (seatChoice == 1) {
-                            type = SeatType.GENERAL;
-                        } else if (seatChoice == 2) {
-                            type = SeatType.SLEEPER;
-                        } else if (seatChoice == 3) {
-                            type = SeatType.AC;
-                        } else {
-                            System.out.println("Invalid seat type.");
-                            break;
-                        }
-
-                        Passenger passenger = new Passenger(name, age, phone);
-                        system.bookTicket(passenger, train, type);
+                        int s = sc.nextInt();
+                        if (s < 1 || s > 3) { System.out.println("Invalid seat type."); break; }
+                        system.bookTicket(new Passenger(name, age, phone), train, SeatType.values()[s - 1]);
                         break;
-
                     case 3:
                         System.out.print("Enter ticket ID to cancel: ");
-                        int cancelId = sc.nextInt();
-                        system.cancelTicket(cancelId);
-                        break;
-
+                        system.cancelTicket(sc.nextInt()); break;
                     case 4:
                         System.out.print("Enter ticket ID to search: ");
-                        int searchId = sc.nextInt();
-                        system.searchTicket(searchId);
-                        break;
-
-                    case 5:
-                        system.displayAllTickets();
-                        break;
-
-                    case 0:
-                        System.out.println("Thank you for using Railway Reservation System.");
-                        break;
-
-                    default:
-                        System.out.println("Invalid choice. Try again.");
+                        system.searchTicket(sc.nextInt()); break;
+                    case 5: system.displayAllTickets(); break;
+                    case 0: System.out.println("Thank you for using Railway Reservation System."); break;
+                    default: System.out.println("Invalid choice. Try again.");
                 }
             } catch (ReservationException e) {
-                System.out.println("Reservation Error: " + e.getMessage());
-                choice = -1;
+                System.out.println("Reservation Error: " + e.getMessage()); choice = -1;
             } catch (java.util.InputMismatchException e) {
                 System.out.println("Invalid input. Please enter numbers where required.");
-                sc.nextLine();
-                choice = -1;
+                sc.nextLine(); choice = -1;
             }
         } while (choice != 0);
-
         sc.close();
     }
 }
